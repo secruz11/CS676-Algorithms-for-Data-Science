@@ -1,0 +1,143 @@
+import numpy as np
+import pandas as pd
+
+from sklearn.linear_model import LinearRegression
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error,
+)
+
+
+FEATURES = [
+    "day_of_week",
+    "month",
+    "lag_1",
+    "lag_7",
+    "rolling_mean_7",
+]
+
+
+def create_daily_data(df, product):
+    dates = pd.date_range(
+        df["date"].min(),
+        df["date"].max(),
+        freq="D",
+    )
+
+    daily = (
+        df[df["item"] == product]
+        .groupby("date")
+        .size()
+        .reindex(dates, fill_value=0)
+        .rename("sales")
+        .to_frame()
+    )
+
+    daily.index.name = "date"
+
+    daily["day_of_week"] = daily.index.day_of_week
+    daily["month"] = daily.index.month
+
+    daily["lag_1"] = daily["sales"].shift(1)
+    daily["lag_7"] = daily["sales"].shift(7)
+
+    daily["rolling_mean_7"] = (
+        daily["sales"].shift(1).rolling(7).mean()
+    )
+
+    return daily
+
+
+def evaluate_forecasts(df, product):
+    daily = create_daily_data(df, product).dropna()
+
+    if len(daily) < 30:
+        raise ValueError("Not enough historical data.")
+
+    split = int(len(daily) * 0.8)
+
+    train = daily.iloc[:split]
+    test = daily.iloc[split:]
+
+    X_train = train[FEATURES]
+    y_train = train["sales"]
+
+    X_test = test[FEATURES]
+    y_test = test["sales"]
+
+    predictions = {
+        "Historical Average": np.full(
+            len(test), y_train.mean()
+        )
+    }
+
+    models = {
+        "Linear Regression": LinearRegression(),
+        "Random Forest": RandomForestRegressor(
+            n_estimators=100,
+            random_state=42,
+        ),
+    }
+
+    for name, model in models.items():
+        model.fit(X_train, y_train)
+        predictions[name] = np.maximum(
+            model.predict(X_test), 0
+        )
+
+    results = []
+
+    forecast = pd.DataFrame(
+        {"Actual": y_test},
+        index=test.index,
+    )
+
+    for name, prediction in predictions.items():
+        results.append({
+            "Model": name,
+            "MAE": mean_absolute_error(
+                y_test, prediction
+            ),
+            "RMSE": np.sqrt(
+                mean_squared_error(y_test, prediction)
+            ),
+        })
+
+        forecast[name] = prediction
+
+    metrics = pd.DataFrame(results).sort_values("MAE")
+
+    return metrics, forecast
+
+
+def forecast_next_day(df, product):
+    daily = create_daily_data(df, product)
+
+    train = daily.dropna()
+
+    if len(train) < 30:
+        raise ValueError("Not enough historical data.")
+
+    next_date = daily.index[-1] + pd.Timedelta(days=1)
+
+    features = pd.DataFrame([{
+        "day_of_week": next_date.day_of_week,
+        "month": next_date.month,
+        "lag_1": daily["sales"].iloc[-1],
+        "lag_7": daily["sales"].iloc[-7],
+        "rolling_mean_7": daily["sales"].iloc[-7:].mean(),
+    }])
+
+    model = RandomForestRegressor(
+        n_estimators=100,
+        random_state=42,
+    )
+
+    model.fit(train[FEATURES], train["sales"])
+
+    prediction = max(
+        0, float(model.predict(features[FEATURES])[0])
+    )
+
+    return next_date, prediction
