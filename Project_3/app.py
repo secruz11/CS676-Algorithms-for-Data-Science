@@ -36,11 +36,96 @@ st.caption(
     "Machine Learning–Powered Bakery Business Intelligence"
 )
 
-try:
-    df = get_data()
-except Exception as error:
-    st.error(f"Unable to load dataset: {error}")
-    st.stop()
+st.sidebar.header("Data Source")
+
+source = st.sidebar.radio(
+    "Choose your bakery data",
+    ["Sample Bakery Dataset", "Upload My Own Data"],
+)
+
+if source == "Sample Bakery Dataset":
+    try:
+        df = get_data()
+    except Exception as error:
+        st.error(f"Unable to load dataset: {error}")
+        st.stop()
+
+else:
+    st.sidebar.caption(
+        "Upload your own bakery transaction history."
+    )
+
+    template = (
+        "Transaction,Item,date_time\n"
+        "1,Coffee,01-11-2026 08:00\n"
+        "1,Croissant,01-11-2026 08:00\n"
+        "2,Bread,01-11-2026 09:30\n"
+        "3,Cake,02-11-2026 10:15\n"
+        "3,Coffee,02-11-2026 10:15\n"
+    )
+
+    st.sidebar.download_button(
+        "Download CSV Template",
+        data=template,
+        file_name="bakewise_template.csv",
+        mime="text/csv",
+    )
+
+    uploaded = st.sidebar.file_uploader(
+        "Upload Sales Data",
+        type=["csv"],
+    )
+
+    if uploaded is None:
+        st.header("Analyze Your Own Bakery")
+        st.write(
+            "Upload your transaction history to generate "
+            "personalized sales insights, forecasts, "
+            "and product bundling recommendations."
+        )
+        st.markdown(
+            """
+            ### Required CSV columns
+
+            | Column | Description |
+            |---|---|
+            | Transaction | Unique transaction identifier |
+            | Item | Product name |
+            | date_time | DD-MM-YYYY HH:MM |
+
+            Each row represents one purchased item.
+            Products purchased together should share
+            the same transaction identifier.
+
+            Sales forecasting requires at least
+            37 calendar days of historical coverage.
+            """
+        )
+        st.stop()
+
+    try:
+        df = load_data(uploaded)
+
+        if df.empty:
+            st.error("No valid transactions were found.")
+            st.stop()
+
+        st.sidebar.success("Dataset loaded successfully!")
+        st.sidebar.metric("Item Records", f"{len(df):,}")
+
+    except Exception as error:
+        st.error(f"Unable to process your CSV: {error}")
+        st.stop()
+
+history_days = (
+    df["date"].max() - df["date"].min()
+).days + 1
+
+st.sidebar.caption(
+    f"Historical coverage: {history_days} calendar days"
+)
+
+st.sidebar.divider()
 
 
 page = st.sidebar.radio(
@@ -90,7 +175,7 @@ if page == "Sales Dashboard":
             title="Top 10 Bakery Products",
             color_discrete_sequence=["#A67C52"],
         ),
-        use_container_width=True,
+        width="stretch",
     )
 
     daily = (
@@ -106,7 +191,7 @@ if page == "Sales Dashboard":
             y="Sales",
             title="Daily Bakery Sales",
         ),
-        use_container_width=True,
+        width="stretch",
     )
 
     hourly = (
@@ -122,11 +207,21 @@ if page == "Sales Dashboard":
             y="Sales",
             title="Sales by Hour",
         ),
-        use_container_width=True,
+        width="stretch",
     )
 
 
 elif page == "Sales Forecasting":
+
+    if history_days < 37:
+        st.warning(
+            "Sales forecasting requires at least "
+            "37 calendar days of historical coverage. "
+            "You can still use the Sales Dashboard "
+            "and Product Bundling sections."
+        )
+        st.stop()
+
 
     st.header("Machine Learning Sales Forecasting")
 
@@ -142,7 +237,7 @@ elif page == "Sales Forecasting":
 
         st.dataframe(
             metrics.round(3),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -158,7 +253,7 @@ elif page == "Sales Forecasting":
                 x="date",
                 y=forecast.columns.tolist(),
             ),
-            use_container_width=True,
+            width="stretch",
         )
 
         date, prediction = forecast_next_day(df, product)
@@ -204,7 +299,7 @@ elif page == "Product Bundling":
         else:
             st.dataframe(
                 rules.head(20).round(3),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 
