@@ -141,3 +141,51 @@ def forecast_next_day(df, product):
     )
 
     return next_date, prediction
+
+
+def forecast_future(df, product, days=7):
+    if days not in [1, 7, 14, 30]:
+        raise ValueError("Choose 1, 7, 14, or 30 days.")
+
+    daily = create_daily_data(df, product)
+    train = daily.dropna()
+
+    if len(train) < 30:
+        raise ValueError("Not enough historical data.")
+
+    model = RandomForestRegressor(
+        n_estimators=100,
+        random_state=42,
+    )
+
+    model.fit(train[FEATURES], train["sales"])
+
+    history = daily["sales"].tolist()
+    last_date = daily.index[-1]
+    results = []
+
+    for step in range(1, days + 1):
+        next_date = last_date + pd.Timedelta(days=step)
+
+        features = pd.DataFrame([{
+            "day_of_week": next_date.day_of_week,
+            "month": next_date.month,
+            "lag_1": history[-1],
+            "lag_7": history[-7],
+            "rolling_mean_7": np.mean(history[-7:]),
+        }])
+
+        prediction = max(
+            0,
+            float(model.predict(features[FEATURES])[0])
+        )
+
+        history.append(prediction)
+
+        results.append({
+            "date": next_date,
+            "predicted_sales": prediction,
+            "planned_units": int(np.ceil(prediction)),
+        })
+
+    return pd.DataFrame(results)
