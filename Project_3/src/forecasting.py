@@ -111,39 +111,23 @@ def evaluate_forecasts(df, product):
     return metrics, forecast
 
 
-def forecast_next_day(df, product):
-    daily = create_daily_data(df, product)
-
-    train = daily.dropna()
-
-    if len(train) < 30:
-        raise ValueError("Not enough historical data.")
-
-    next_date = daily.index[-1] + pd.Timedelta(days=1)
-
-    features = pd.DataFrame([{
-        "day_of_week": next_date.day_of_week,
-        "month": next_date.month,
-        "lag_1": daily["sales"].iloc[-1],
-        "lag_7": daily["sales"].iloc[-7],
-        "rolling_mean_7": daily["sales"].iloc[-7:].mean(),
-    }])
-
-    model = RandomForestRegressor(
-        n_estimators=100,
-        random_state=42,
+def forecast_next_day(
+    df, product, model_name="Linear Regression"
+):
+    result = forecast_future(
+        df, product, 1, model_name
     )
 
-    model.fit(train[FEATURES], train["sales"])
-
-    prediction = max(
-        0, float(model.predict(features[FEATURES])[0])
+    return (
+        result["date"].iloc[0],
+        float(result["predicted_sales"].iloc[0]),
     )
 
-    return next_date, prediction
 
-
-def forecast_future(df, product, days=7):
+def forecast_future(
+    df, product, days=7,
+    model_name="Linear Regression"
+):
     if days not in [1, 7, 14, 30]:
         raise ValueError("Choose 1, 7, 14, or 30 days.")
 
@@ -153,12 +137,25 @@ def forecast_future(df, product, days=7):
     if len(train) < 30:
         raise ValueError("Not enough historical data.")
 
-    model = RandomForestRegressor(
-        n_estimators=100,
-        random_state=42,
-    )
+    if model_name == "Linear Regression":
+        model = LinearRegression()
 
-    model.fit(train[FEATURES], train["sales"])
+    elif model_name == "Random Forest":
+        model = RandomForestRegressor(
+            n_estimators=100,
+            random_state=42,
+        )
+
+    elif model_name == "Historical Average":
+        model = None
+
+    else:
+        raise ValueError("Unknown forecasting model.")
+
+    historical_mean = float(train["sales"].mean())
+
+    if model is not None:
+        model.fit(train[FEATURES], train["sales"])
 
     history = daily["sales"].tolist()
     last_date = daily.index[-1]
@@ -175,10 +172,13 @@ def forecast_future(df, product, days=7):
             "rolling_mean_7": np.mean(history[-7:]),
         }])
 
-        prediction = max(
-            0,
-            float(model.predict(features[FEATURES])[0])
-        )
+        if model is None:
+            prediction = historical_mean
+        else:
+            prediction = max(
+                0,
+                float(model.predict(features[FEATURES])[0])
+            )
 
         history.append(prediction)
 
@@ -186,6 +186,7 @@ def forecast_future(df, product, days=7):
             "date": next_date,
             "predicted_sales": prediction,
             "planned_units": int(np.ceil(prediction)),
+            "model": model_name,
         })
 
     return pd.DataFrame(results)

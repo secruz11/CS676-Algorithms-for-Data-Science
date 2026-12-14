@@ -1,3 +1,8 @@
+from src.business_ui import assistant_page
+from src.business_ui import demand_page
+from src.business_ui import recipe_inventory_page
+from src.business_ui import production_page
+from src.business_ui import financial_page
 import streamlit as st
 import plotly.express as px
 
@@ -134,6 +139,11 @@ page = st.sidebar.radio(
         "Sales Dashboard",
         "Sales Forecasting",
         "Product Bundling",
+        "Financial Analytics",
+        "Production Planner",
+        "Recipe & Inventory",
+        "Demand & Waste",
+        "AI Bakery Assistant",
         "About",
     ],
 )
@@ -256,10 +266,10 @@ elif page == "Sales Forecasting":
             width="stretch",
         )
 
-        date, prediction = forecast_next_day(df, product)
+        date, prediction = forecast_next_day(df, product, "Linear Regression")
 
         st.metric(
-            f"Random Forest forecast: {date.date()}",
+            f"Linear Regression forecast: {date.date()}",
             f"{prediction:.1f} item records",
         )
 
@@ -328,39 +338,134 @@ elif page == "Product Bundling":
             )
 
 
+elif page == "Financial Analytics":
+    financial_page(df)
+
+elif page == "Production Planner":
+    production_page(df)
+
+elif page == "Recipe & Inventory":
+    recipe_inventory_page(df)
+
+elif page == "Demand & Waste":
+    demand_page(df)
+
+elif page == "AI Bakery Assistant":
+    assistant_page(df)
+
 else:
 
     st.header("About BakeWise")
 
     st.write(
-        "BakeWise was developed for CS676: "
-        "Algorithms for Data Science at Pace University."
+        "BakeWise is a machine learning-powered bakery "
+        "business intelligence platform developed by "
+        "Sarah Cruz for CS676: Algorithms for Data Science "
+        "at Pace University."
     )
+
+    st.subheader("Project Objective")
 
     st.write(
-        "The project combines historical sales analysis, "
-        "machine learning forecasting, and association "
-        "rule mining in an interactive application."
+        "BakeWise helps bakery businesses transform "
+        "historical transaction records into actionable "
+        "insights for sales forecasting, product bundling, "
+        "financial analysis, production planning, and "
+        "inventory management."
     )
 
-    st.subheader("Algorithms")
+    st.subheader("Platform Features")
 
-    st.markdown(
-        "- Historical average baseline\n"
-        "- Linear Regression\n"
-        "- Random Forest\n"
-        "- Apriori"
+    st.markdown("""
+- Interactive sales dashboard
+- Custom transaction dataset uploads
+- Machine learning sales forecasting
+- Apriori product association analysis
+- Financial and profitability analytics
+- Multi-horizon production planning
+- Recipe costing and ingredient inventory
+- Demand and unsold production tracking
+- SQLite database persistence
+- Gemini-powered AI business assistant
+    """)
+
+    st.subheader("Algorithms and Technologies")
+
+    st.markdown("""
+- Historical Average baseline
+- Linear Regression
+- Random Forest
+- Apriori association rule mining
+- Recursive multi-step forecasting
+- Python, pandas, NumPy, scikit-learn and mlxtend
+- Streamlit and Plotly
+- SQLite
+- Google Gemini API
+    """)
+
+    st.subheader("Model Evaluation")
+
+    st.write(
+        "Forecasting models were evaluated using "
+        "chronological data splits, Mean Absolute Error "
+        "(MAE), and Root Mean Squared Error (RMSE)."
+    )
+
+    st.table(pd.DataFrame({
+        "Model": [
+            "Linear Regression",
+            "Random Forest",
+            "Historical Average"
+        ],
+        "MAE": [2.828, 2.924, 3.296],
+        "RMSE": [3.550, 3.708, 4.060]
+    }))
+
+    st.write(
+        "Linear Regression achieved the lowest average "
+        "error in the original one-day-ahead evaluation. "
+        "Additional expanding-window backtesting "
+        "evaluated 1-, 7-, 14-, and 30-day forecasts."
+    )
+
+    st.table(pd.DataFrame({
+        "Horizon": ["1 day", "7 days", "14 days", "30 days"],
+        "Linear Regression MAE": [2.729, 2.659, 2.703, 2.764],
+        "Random Forest MAE": [2.695, 2.796, 2.860, 2.850],
+        "Historical Average MAE": [2.907, 3.214, 3.236, 3.250]
+    }))
+
+    st.write(
+        "Linear Regression is the default forecasting "
+        "model because of its overall evaluation "
+        "performance. Users may select alternative models "
+        "in the Production Planner."
     )
 
     st.subheader("Limitations")
 
-    st.write(
-        "Historical transaction records do not measure "
-        "unmet demand, inventory, revenue, or profit. "
-        "Association rules do not establish causation."
-    )
+    st.markdown("""
+- Historical sales do not necessarily represent true demand.
+- Financial estimates depend on user-provided prices and costs.
+- Inventory calculations depend on accurate recipe quantities.
+- Unsold products do not necessarily represent actual waste.
+- Association rules do not establish causation.
+- Longer forecast horizons have fewer evaluation windows.
+- Forecasts begin after the final recorded sales date.
+- AI-generated recommendations may contain errors.
+- AI forecasts use a seven-day horizon and a 10% production buffer.
+- SQLite storage is local to the application environment.
+- Business settings are associated with individual datasets.
+    """)
+
+    st.subheader("Data Source")
 
     st.markdown(
-        "[Dataset source](https://www.kaggle.com/"
+        "[The Bread Basket dataset](https://www.kaggle.com/"
         "datasets/mittalvasu95/the-bread-basket)"
+    )
+
+    st.caption(
+        "BakeWise is an academic prototype and decision-support "
+        "tool, not a guaranteed business optimization system."
     )
