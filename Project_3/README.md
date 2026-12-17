@@ -22,6 +22,15 @@ The objective is to demonstrate how historical transaction data
 can be transformed into actionable business insights that support
 small bakery owners in operational decision-making.
 
+## Recorded Application Demonstration
+
+The recorded demonstration provides a walkthrough of
+BakeWise's functionality, machine learning models,
+business analytics, production planning, inventory
+management, and AI-powered business assistant.
+
+[Watch the BakeWise Final Project Demo](https://drive.google.com/file/d/13pmrv05IJctgTNzUNw7ivJ7N154F6psQ/view?usp=sharing)
+
 ## Application Features
 
 | Feature | Description |
