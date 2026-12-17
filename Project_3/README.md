@@ -29,7 +29,7 @@ BakeWise's functionality, machine learning models,
 business analytics, production planning, inventory
 management, and AI-powered business assistant.
 
-[Watch the BakeWise Final Project Demo](https://drive.google.com/file/d/13pmrv05IJctgTNzUNw7ivJ7N154F6psQ/view?usp=sharing)
+[Watch the BakeWise Final Project Demo](https://drive.google.com/file/d/1AZp6alee1QQwd5eTUjKGN80DBb7SX7u6/view?usp=sharing)
 
 ## Application Features
 
