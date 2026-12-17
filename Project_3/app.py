@@ -1,3 +1,4 @@
+import pandas as pd
 from src.business_ui import assistant_page
 from src.business_ui import demand_page
 from src.business_ui import recipe_inventory_page
