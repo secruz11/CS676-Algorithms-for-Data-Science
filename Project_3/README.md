@@ -22,6 +22,16 @@ The objective is to demonstrate how historical transaction data
 can be transformed into actionable business insights that support
 small bakery owners in operational decision-making.
 
+## Live Application
+
+[Launch BakeWise](https://bakewise-sarah.streamlit.app/)
+
+BakeWise is deployed on Streamlit Community Cloud and can be accessed directly through a web browser without requiring local installation.
+
+The live application includes the sample Bread Basket dataset, machine learning forecasts, product association analysis, business management tools, and the Gemini-powered AI assistant.
+
+The hosted version is intended for demonstration purposes. Do not upload confidential business data.
+
 ## Recorded Application Demonstration
 
 The recorded demonstration provides a walkthrough of
